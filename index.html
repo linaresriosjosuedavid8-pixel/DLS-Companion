@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5cff">
+<link rel="manifest" href="manifest.json">
+<title>DLS Companion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f3f6fb;color:#172033}
+header{background:#0b5cff;color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+h1{margin:0;font-size:27px}header p{margin:6px 0 0;opacity:.9}
+main{padding:16px;max-width:700px;margin:auto}.card{background:white;border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 3px 14px #00000012}
+h2{font-size:20px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px;font-weight:700;color:#5a6475}input,button{width:100%;padding:12px;border-radius:12px;border:1px solid #d8deea;font-size:16px;margin-top:5px}
+button{border:0;background:#0b5cff;color:#fff;font-weight:700;cursor:pointer}.secondary{background:#eaf0ff;color:#0b5cff}.danger{background:#ffecec;color:#b42318}
+.result{margin-top:12px;padding:12px;border-radius:12px;background:#eef5ff;font-weight:700}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}.item:last-child{border-bottom:0}
+.item small{display:block;color:#667085;margin-top:3px}.mini{width:auto;padding:8px 10px;font-size:13px}
+.notice{font-size:13px;color:#667085;line-height:1.45}.score{font-size:22px;font-weight:800;color:#0b5cff}
+#preview{max-width:100%;border-radius:12px;margin-top:10px;display:none}
+</style>
+</head>
+<body>
+<header><h1>⚽ DLS Companion</h1><p>Tu asistente seguro para Dream League Soccer</p></header>
+<main>
+
+<section class="card">
+<h2>💰 Calculadora de partidos</h2>
+<div class="grid">
+<div><label>Monedas actuales</label><input id="coins" type="number" min="0" placeholder="0"></div>
+<div><label>Precio del jugador</label><input id="price" type="number" min="0" placeholder="2000"></div>
+</div>
+<div><label>Monedas por partido</label><input id="pergame" type="number" min="1" placeholder="100"></div>
+<button onclick="calc()">Calcular</button>
+<div id="calcResult" class="result" hidden></div>
+</section>
+
+<section class="card">
+<h2>🔒 Jugadores bloqueados</h2>
+<label>Jugador</label><input id="pname" placeholder="Ej. Mbappé">
+<label>Fecha en que termina el bloqueo</label><input id="pdate" type="datetime-local">
+<button onclick="addBlock()">Guardar bloqueo</button>
+<div id="blocks"></div>
+<p class="notice">La app muestra el recordatorio un día antes. Para notificaciones automáticas reales cuando la app esté cerrada, el siguiente paso será empaquetarla como APK con permisos de notificaciones.</p>
+</section>
+
+<section class="card">
+<h2>📸 Analizador del mercado</h2>
+<p class="notice">Sube una captura del mercado. Esta versión guarda la imagen para que puedas verla mientras comparas jugadores. La detección automática de estadísticas se añadirá en la siguiente versión.</p>
+<input id="shot" type="file" accept="image/*" onchange="showShot(event)">
+<img id="preview" alt="Captura del mercado">
+</section>
+
+<section class="card">
+<h2>⭐ Recomendador</h2>
+<div class="grid">
+<div><label>Valoración</label><input id="rating" type="number" placeholder="80"></div>
+<div><label>Precio</label><input id="rprice" type="number" placeholder="2000"></div>
+</div>
+<label>Posición que necesitas</label><input id="need" placeholder="Delantero">
+<button onclick="recommend()">Recomendar</button>
+<div id="recResult" class="result" hidden></div>
+</section>
+
+<section class="card">
+<h2>🛡️ Seguridad</h2>
+<p class="notice">DLS Companion no solicita contraseñas, códigos de transferencia ni credenciales de tu cuenta. No modifica archivos de DLS y funciona como aplicación complementaria.</p>
+<button class="danger" onclick="clearAll()">Borrar todos los datos locales</button>
+</section>
+
+</main>
+<script>
+const KEY='dls_blocks_v1';
+function getBlocks(){return JSON.parse(localStorage.getItem(KEY)||'[]')}
+function saveBlocks(a){localStorage.setItem(KEY,JSON.stringify(a));renderBlocks()}
+function calc(){
+ const c=+coins.value||0,p=+price.value||0,g=+pergame.value||0;
+ calcResult.hidden=false;
+ if(g<=0){calcResult.textContent='Pon una cantidad válida de monedas por partido.';return}
+ const falt=Math.max(0,p-c), partidos=Math.ceil(falt/g);
+ calcResult.textContent=falt===0?'🔥 Ya tienes monedas suficientes.':'Te faltan '+falt.toLocaleString('es-CO')+' monedas → aproximadamente '+partidos+' partidos.';
+}
+function addBlock(){
+ const n=pname.value.trim(), d=pdate.value;
+ if(!n||!d){alert('Completa jugador y fecha.');return}
+ const a=getBlocks();a.push({id:Date.now(),name:n,until:new Date(d).getTime()});saveBlocks(a);
+ pname.value='';pdate.value='';
+}
+function renderBlocks(){
+ const el=document.getElementById('blocks'),a=getBlocks();el.innerHTML='';
+ a.sort((x,y)=>x.until-y.until).forEach(x=>{
+  const days=Math.max(0,Math.ceil((x.until-Date.now())/86400000));
+  const row=document.createElement('div');row.className='item';
+  const date=new Date(x.until).toLocaleString('es-CO');
+  row.innerHTML='<div><b>'+escapeHtml(x.name)+'</b><small>'+date+' • '+days+' día(s) restante(s)</small></div>';
+  const b=document.createElement('button');b.className='mini danger';b.textContent='Eliminar';b.onclick=()=>saveBlocks(getBlocks().filter(z=>z.id!==x.id));row.appendChild(b);el.appendChild(row);
+ });
+}
+function recommend(){
+ const r=+rating.value||0,p=+rprice.value||0,n=need.value.trim()||'tu posición';
+ let score=Math.min(10,Math.max(1,(r-65)/2 + (p>0?Math.max(0,3-Math.log10(p/100)):0)));
+ score=Math.round(score*10)/10;
+ recResult.hidden=false;recResult.innerHTML='<span class="score">'+score+'/10</span><br>Para '+escapeHtml(n)+', este jugador parece una opción '+(score>=8?'🔥 muy recomendable':score>=6?'👍 interesante':'🤔 para comparar')+'.<br><small>Consejo: compara también velocidad, tiro, pase y físico antes de comprar.</small>';
+}
+function showShot(e){const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);preview.src=u;preview.style.display='block'}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clearAll(){if(confirm('¿Borrar todos los bloqueos guardados?')){localStorage.removeItem(KEY);renderBlocks()}}
+renderBlocks();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

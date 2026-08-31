@@ -1,0 +1,9 @@
+{
+  "name":"DLS Companion",
+  "short_name":"DLS Companion",
+  "start_url":"./index.html",
+  "display":"standalone",
+  "background_color":"#f3f6fb",
+  "theme_color":"#0b5cff",
+  "icons":[]
+}
